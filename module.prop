@@ -1,0 +1,6 @@
+id=cpu_commander_op12
+name=一加12 CPU指挥官
+version=1.0.0
+versionCode=1
+author=ColorTuner
+description=针对临时Root优化的一加12（ColorOS 17）CPU频率解锁与温控模块，带WebUI可视化。
