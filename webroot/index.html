@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>CPU 指挥官 Pro</title>
+    <style>
+        :root {
+            --bg: #050505;
+            --surface: rgba(20, 20, 25, 0.6);
+            --border: rgba(255, 255, 255, 0.08);
+            --text: #FFFFFF;
+            --text-sub: #8A8A93;
+            --accent-cyan: #00E5FF;
+            --accent-purple: #7000FF;
+            --accent-orange: #FF3B30;
+            --gradient-main: linear-gradient(135deg, #00E5FF 0%, #7000FF 100%);
+            --gradient-high: linear-gradient(135deg, #FF9A9E 0%, #FECFEF 100%);
+        }
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif;
+            background-color: var(--bg);
+            background-image: radial-gradient(circle at 10% 10%, rgba(112, 0, 255, 0.15) 0%, transparent 40%), radial-gradient(circle at 90% 90%, rgba(0, 229, 255, 0.1) 0%, transparent 40%);
+            background-attachment: fixed;
+            color: var(--text);
+            margin: 0; padding: 20px; min-height: 100vh; overflow-x: hidden;
+        }
+        .container { max-width: 480px; margin: 0 auto; animation: fadeIn 0.8s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+        .title-group { display: flex; align-items: center; gap: 12px; }
+        .chip-icon { width: 44px; height: 44px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; display: grid; place-items: center; box-shadow: 0 4px 20px rgba(0,0,0,0.4); position: relative; overflow: hidden; }
+        .chip-icon::before { content: ''; position: absolute; inset: 0; background: var(--gradient-main); opacity: 0.2; }
+        .chip-icon svg { width: 24px; height: 24px; stroke: var(--accent-cyan); z-index: 1; }
+        h1 { font-size: 22px; margin: 0; font-weight: 800; letter-spacing: 0.5px; }
+        .badge { background: rgba(255,255,255,0.1); padding: 4px 10px; border-radius: 8px; font-size: 12px; font-weight: 600; color: var(--accent-cyan); border: 1px solid rgba(0,229,255,0.3); display: flex; align-items: center; gap: 6px; }
+        .badge .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent-cyan); box-shadow: 0 0 8px var(--accent-cyan); animation: pulse 2s infinite; }
+        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.4; } 100% { opacity: 1; } }
+        .card { background: var(--surface); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border-radius: 24px; padding: 20px; border: 1px solid var(--border); box-shadow: 0 10px 40px rgba(0,0,0,0.5); margin-bottom: 20px; position: relative; overflow: hidden; }
+        .temp-section { display: flex; justify-content: space-between; align-items: center; }
+        .temp-info h3 { margin: 0; font-size: 14px; color: var(--text-sub); font-weight: 500; margin-bottom: 4px; }
+        .temp-val { font-size: 42px; font-weight: 900; background: var(--gradient-main); -webkit-background-clip: text; -webkit-text-fill-color: transparent; display: flex; align-items: baseline; }
+        .temp-unit { font-size: 16px; color: var(--text-sub); -webkit-text-fill-color: var(--text-sub); margin-left: 4px; }
+        .ring-container { position: relative; width: 80px; height: 80px; border-radius: 50%; background: conic-gradient(var(--accent-cyan) 0%, rgba(255,255,255,0.05) 0%); display: grid; place-items: center; transition: background 0.5s ease; }
+        .ring-inner { width: 68px; height: 68px; background: var(--bg); border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 600; color: var(--text-sub); }
+        .chart-header { display: flex; justify-content: space-between; margin-bottom: 16px; }
+        .chart-title { font-size: 14px; color: var(--text-sub); font-weight: 500; }
+        .bars { display: flex; justify-content: space-between; align-items: flex-end; height: 120px; gap: 8px; }
+        .bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 8px; height: 100%; justify-content: flex-end; }
+        .bar-bg { width: 100%; height: 100%; background: rgba(255,255,255,0.03); border-radius: 6px; position: relative; overflow: hidden; }
+        .bar-fill { position: absolute; bottom: 0; left: 0; width: 100%; background: var(--gradient-main); border-radius: 6px; transition: height 0.4s cubic-bezier(0.2, 0.8, 0.2, 1), background 0.3s; box-shadow: 0 0 10px rgba(0, 229, 255, 0.2); }
+        .bar-fill.high { background: var(--gradient-high); box-shadow: 0 0 15px rgba(255, 154, 158, 0.4); }
+        .bar-label { font-size: 10px; color: var(--text-sub); font-weight: 600; }
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .btn { background: rgba(255,255,255,0.03); border: 1px solid var(--border); border-radius: 16px; padding: 16px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; cursor: pointer; transition: all 0.2s; color: var(--text); text-align: left; position: relative; overflow: hidden; }
+        .btn::after { content: ''; position: absolute; inset: 0; background: radial-gradient(circle, rgba(255,255,255,0.2) 0%, transparent 60%); opacity: 0; transition: opacity 0.3s; }
+        .btn:active::after { opacity: 1; }
+        .btn:active { transform: scale(0.97); }
+        .btn.active { background: rgba(0, 229, 255, 0.1); border-color: rgba(0, 229, 255, 0.3); }
+        .btn-icon { width: 28px; height: 28px; border-radius: 8px; background: rgba(255,255,255,0.05); display: grid; place-items: center; }
+        .btn.active .btn-icon { background: rgba(0, 229, 255, 0.2); }
+        .btn-icon svg { width: 16px; height: 16px; stroke: var(--text-sub); }
+        .btn.active .btn-icon svg { stroke: var(--accent-cyan); }
+        .btn-text { font-size: 15px; font-weight: 600; }
+        .btn-sub { font-size: 11px; color: var(--text-sub); font-weight: 500; }
+        .btn-danger { width: 100%; padding: 16px; border: 1px solid rgba(255, 59, 48, 0.3); border-radius: 16px; background: rgba(255, 59, 48, 0.1); color: #FF3B30; font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; transition: 0.2s; }
+        .btn-danger:active { transform: scale(0.97); background: rgba(255, 59, 48, 0.15); }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <div class="title-group">
+                <div class="chip-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2" ry="2"></rect><rect x="9" y="9" width="6" height="6"></rect><line x1="9" y1="1" x2="9" y2="4"></line><line x1="15" y1="1" x2="15" y2="4"></line><line x1="9" y1="20" x2="9" y2="23"></line><line x1="15" y1="20" x2="15" y2="23"></line><line x1="20" y1="9" x2="23" y2="9"></line><line x1="20" y1="14" x2="23" y2="14"></line><line x1="1" y1="9" x2="4" y2="9"></line><line x1="1" y1="14" x2="4" y2="14"></line></svg>
+                </div>
+                <h1>CPU 指挥官</h1>
+            </div>
+            <div class="badge"><div class="dot"></div>Pro</div>
+        </header>
+        <section class="card">
+            <div class="temp-section">
+                <div class="temp-info">
+                    <h3>当前核心温度</h3>
+                    <div class="temp-val"><span id="temp">--</span><span class="temp-unit">°C</span></div>
+                </div>
+                <div class="ring-container" id="temp-ring"><div class="ring-inner">状态</div></div>
+            </div>
+        </section>
+        <section class="card">
+            <div class="chart-header">
+                <div class="chart-title">8 核心频率监控</div>
+                <div class="chart-title" style="color: var(--accent-cyan);">最高 3.3 GHz</div>
+            </div>
+            <div class="bars" id="bars"></div>
+        </section>
+        <section class="card">
+            <div class="chart-title" style="margin-bottom: 16px;">性能调度档位</div>
+            <div class="grid">
+                <button class="btn" onclick="applyProfile('powersave', this)">
+                    <div class="btn-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>
+                    <div><div class="btn-text">省电模式</div><div class="btn-sub">限制频率，延长续航</div></div>
+                </button>
+                <button class="btn active" onclick="applyProfile('balanced', this)">
+                    <div class="btn-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 2a10 10 0 0 1 10 10"/></svg></div>
+                    <div><div class="btn-text">均衡模式</div><div class="btn-sub">日常使用，温控平衡</div></div>
+                </button>
+                <button class="btn" onclick="applyProfile('gaming', this)">
+                    <div class="btn-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg></div>
+                    <div><div class="btn-text">电竞模式</div><div class="btn-sub">解除限制，火力全开</div></div>
+                </button>
+                <button class="btn" onclick="applyProfile('benchmark', this)">
+                    <div class="btn-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div>
+                    <div><div class="btn-text">跑分模式</div><div class="btn-sub">极限性能，仅限测试</div></div>
+                </button>
+            </div>
+        </section>
+        <button class="btn-danger" onclick="confirmRestore()">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>恢复系统默认配置
+        </button>
+    </div>
+    <script>
+        const barsContainer = document.getElementById('bars');
+        for (let i = 0; i < 8; i++) {
+            barsContainer.innerHTML += `<div class="bar-col"><div class="bar-bg"><div class="bar-fill" id="bar-${i}" style="height: 2%;"></div></div><div class="bar-label">C${i}</div></div>`;
+        }
+        function execCmd(cmd, callback) {
+            if (typeof ksu !== 'undefined' && ksu.exec) {
+                ksu.exec(cmd, (errno, stdout) => { if (errno === 0 && stdout && callback) callback(stdout.trim()); });
+            } else {
+                if (callback && cmd.includes('cur_freq')) callback(Math.floor(Math.random() * 2000000 + 1000000).toString());
+                if (callback && cmd.includes('temp')) callback("42000");
+            }
+        }
+        function refreshUI() {
+            execCmd("cat /sys/class/thermal/thermal_zone10/temp 2>/dev/null || cat /sys/class/thermal/thermal_zone0/temp", (val) => {
+                let t = parseInt(val); if (t > 1000) t = t / 1000;
+                if (!isNaN(t)) {
+                    document.getElementById('temp').innerText = t.toFixed(1);
+                    let percent = Math.min(t, 100);
+                    let color = percent > 60 ? '#FF3B30' : '#00E5FF';
+                    document.getElementById('temp-ring').style.background = `conic-gradient(${color} ${percent}%, rgba(255,255,255,0.05) ${percent}%)`;
+                }
+            });
+            for (let i = 0; i < 8; i++) {
+                execCmd(`cat /sys/devices/system/cpu/cpu${i}/cpufreq/scaling_cur_freq 2>/dev/null`, (val) => {
+                    let freq = parseInt(val);
+                    if (!isNaN(freq)) {
+                        let ghz = freq / 1000000;
+                        let percent = Math.min((ghz / 3.3) * 100, 100);
+                        let bar = document.getElementById(`bar-${i}`);
+                        if (bar) {
+                            bar.style.height = percent + "%";
+                            if (ghz > 2.5) bar.classList.add('high'); else bar.classList.remove('high');
+                        }
+                    }
+                });
+            }
+        }
+        setInterval(refreshUI, 1500); setTimeout(refreshUI, 300);
+        function applyProfile(mode, btn) {
+            document.querySelectorAll('.btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            execCmd(`sh /data/adb/modules/cpu_commander_op12/action.sh set_${mode}`);
+        }
+        function confirmRestore() {
+            if (confirm("⚠️ 确定要恢复系统默认频率吗？")) {
+                execCmd("sh /data/adb/modules/cpu_commander_op12/action.sh restore");
+                document.querySelectorAll('.btn').forEach(b => b.classList.remove('active'));
+                document.querySelectorAll('.btn')[1].classList.add('active');
+            }
+        }
+    </script>
+</body>
+</html>
